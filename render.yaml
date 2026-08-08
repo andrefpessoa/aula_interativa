@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: interactive-classroom-app
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/state
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PRESENTER_PIN
+        generateValue: true

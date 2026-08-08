@@ -1,0 +1,214 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Design tokens — "Armorial Cyber" (institutional scheme)
+   Single source of truth for color + typography. Verde institucional
+   de identidade principal (accent-primary); ciano é o
+   destaque secundário/raro (accent-glow); âmbar diferencia opções em
+   enquetes/quiz; vermelho institucional é o alerta.
+   Everything below is consumed either as a raw CSS var (--bg-base,
+   etc.) or as a Tailwind v4 utility (bg-bg-base, text-accent-primary,
+   font-display) via the @theme block, which mirrors the same values.
+   ============================================================ */
+
+:root {
+  /* Surfaces */
+  --bg-base: oklch(13% 0.015 30);
+  --bg-surface: oklch(15% 0.018 30);
+  --bg-surface-alt: oklch(19% 0.02 30);
+  --border-subtle: oklch(30% 0.02 30);
+
+  /* Accents — institutional green primary, ciano secundário/raro,
+     âmbar para diferenciar opções, vermelho institucional de alerta */
+  --accent-primary: oklch(56% 0.18 142);
+  --accent-glow: oklch(78% 0.17 195);
+  --accent-amber: oklch(80% 0.18 70);
+  --accent-alert: oklch(56% 0.22 25);
+
+  /* Text */
+  --text-primary: oklch(96% 0.01 90);
+  --text-secondary: oklch(60% 0.02 60);
+  --text-on-accent: oklch(12% 0.02 30);
+
+  /* Editor slide-canvas preview — intentionally always dark, independent
+     of the app-wide theme (it represents what gets projected). */
+  --preview-bg: oklch(12% 0.015 30);
+  --preview-text: oklch(97% 0.01 90);
+  --preview-opt-bg: oklch(17% 0.02 30);
+  --preview-opt-border: oklch(28% 0.02 30);
+
+  /* Editor "Código" reference badge — fixed magenta accent, independent
+     of the institutional/cyberpunk scheme, contrast-corrected per theme. */
+  --code-badge-bg: oklch(68% 0.26 340 / 0.15);
+  --code-badge-border: oklch(68% 0.26 340);
+  --code-badge-text: oklch(82% 0.15 340);
+
+  /* Legacy brand variables — still referenced by the light-mode
+     Resumo/print page (StudentSummaryPage), kept for that page only. */
+  --ifpe-green: #00913f;
+  --ifpe-green-hover: #007a35;
+  --ifpe-green-light: #e8f5e9;
+  --ifpe-red: #dc2626;
+}
+
+/* ------------------------------------------------------------
+   Light mode — opt-in, per-device accessibility alternative to the
+   dark default (classroom glare, low-vision students). Toggled via
+   [data-theme] on <html> (see useTheme.ts), never a global setting —
+   each device remembers its own choice in localStorage only.
+   Deliberately NOT layered (@theme compiles into a layer, this isn't)
+   so it always wins the cascade regardless of source order. The four
+   accents are deepened versions of their dark-mode selves (not just
+   the same hue at high lightness) because at dark-mode lightness they
+   don't clear 4.5:1 text contrast on a light background — so
+   text-on-accent flips too (near-black on the vivid dark-mode accents,
+   near-white on the deepened light-mode ones). The Resumo/.light-surface
+   page ignores all of this — it doesn't use these tokens at all. */
+:root[data-theme='light'] {
+  --bg-base: oklch(96% 0.008 90);
+  --bg-surface: oklch(99% 0.004 90);
+  --bg-surface-alt: oklch(93% 0.01 90);
+  --border-subtle: oklch(85% 0.01 90);
+
+  --accent-primary: oklch(40% 0.14 142);
+  --accent-glow: oklch(45% 0.14 195);
+  --accent-amber: oklch(45% 0.15 70);
+  --accent-alert: oklch(45% 0.2 25);
+
+  --text-primary: oklch(20% 0.01 30);
+  --text-secondary: oklch(45% 0.01 60);
+  --text-on-accent: oklch(99% 0.004 90);
+
+  --preview-bg: oklch(20% 0.015 30);
+  --preview-text: oklch(97% 0.01 90);
+  --preview-opt-bg: oklch(28% 0.02 30);
+  --preview-opt-border: oklch(35% 0.02 30);
+
+  --code-badge-bg: oklch(94% 0.06 340);
+  --code-badge-border: oklch(55% 0.2 340);
+  --code-badge-text: oklch(38% 0.18 340);
+}
+
+@theme {
+  --color-bg-base: oklch(13% 0.015 30);
+  --color-bg-surface: oklch(15% 0.018 30);
+  --color-bg-surface-alt: oklch(19% 0.02 30);
+  --color-border-subtle: oklch(30% 0.02 30);
+  --color-accent-primary: oklch(56% 0.18 142);
+  --color-accent-glow: oklch(78% 0.17 195);
+  --color-accent-amber: oklch(80% 0.18 70);
+  --color-accent-alert: oklch(56% 0.22 25);
+  --color-text-primary: oklch(96% 0.01 90);
+  --color-text-secondary: oklch(60% 0.02 60);
+  --color-text-on-accent: oklch(12% 0.02 30);
+  --color-preview-bg: oklch(12% 0.015 30);
+  --color-preview-text: oklch(97% 0.01 90);
+  --color-preview-opt-bg: oklch(17% 0.02 30);
+  --color-preview-opt-border: oklch(28% 0.02 30);
+  --color-code-badge-bg: oklch(68% 0.26 340 / 0.15);
+  --color-code-badge-border: oklch(68% 0.26 340);
+  --color-code-badge-text: oklch(82% 0.15 340);
+
+  /* Single family, three weights — display/body/micro all point to the
+     same face (Space Grotesk), matching the Armorial Cyber spec. */
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Space Grotesk', system-ui, sans-serif;
+  --font-micro: 'Space Grotesk', system-ui, sans-serif;
+}
+
+/* Same light-mode override, mirrored under the --color-* names Tailwind's
+   generated utilities (bg-bg-base, text-accent-primary, ...) actually
+   reference. Unlayered, so it overrides @theme's layered values for free. */
+:root[data-theme='light'] {
+  --color-bg-base: oklch(96% 0.008 90);
+  --color-bg-surface: oklch(99% 0.004 90);
+  --color-bg-surface-alt: oklch(93% 0.01 90);
+  --color-border-subtle: oklch(85% 0.01 90);
+  --color-accent-primary: oklch(40% 0.14 142);
+  --color-accent-glow: oklch(45% 0.14 195);
+  --color-accent-amber: oklch(45% 0.15 70);
+  --color-accent-alert: oklch(45% 0.2 25);
+  --color-text-primary: oklch(20% 0.01 30);
+  --color-text-secondary: oklch(45% 0.01 60);
+  --color-text-on-accent: oklch(99% 0.004 90);
+  --color-preview-bg: oklch(20% 0.015 30);
+  --color-preview-text: oklch(97% 0.01 90);
+  --color-preview-opt-bg: oklch(28% 0.02 30);
+  --color-preview-opt-border: oklch(35% 0.02 30);
+  --color-code-badge-bg: oklch(94% 0.06 340);
+  --color-code-badge-border: oklch(55% 0.2 340);
+  --color-code-badge-text: oklch(38% 0.18 340);
+}
+
+@layer base {
+  body {
+    font-family: var(--font-body);
+  }
+
+  h1, h2, h3, .font-heading {
+    font-family: var(--font-display);
+    font-weight: 700;
+  }
+
+  /* Resumo / print page keeps its original light-theme typography
+     (Plus Jakarta Sans body) — scoped so the app's Space Grotesk never
+     bleeds into the printable handout's body text. Headings already
+     match (both use Space Grotesk), kept explicit for robustness. */
+  .light-surface {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+
+  .light-surface h1,
+  .light-surface h2,
+  .light-surface h3,
+  .light-surface .font-heading {
+    font-family: 'Space Grotesk', sans-serif;
+  }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.15); }
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-surface);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-primary);
+}
+
+/* Resumo / print page keeps the original light scrollbars + selection,
+   scoped so the app theme above never bleeds into the printable handout. */
+.light-surface ::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+.light-surface ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
+
+.light-surface ::-webkit-scrollbar-thumb:hover {
+  background: var(--ifpe-green);
+}
+
+.light-surface ::selection {
+  background: var(--ifpe-green);
+  color: white;
+}
