@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { listAllPresentations } from '../../data/decks';
-import { createUserDeck, deleteUserDeck, relativeDate } from '../../utils/userDecksStore';
+import { listAllPresentations, getDeckBySlug } from '../../data/decks';
+import { createUserDeck, deleteUserDeck, duplicateDeckFromMeta, relativeDate } from '../../utils/userDecksStore';
 import { getStoredResponseCount } from '../../utils/votingEngine';
-import { Search, Plus, Play, Pencil, Trash2 } from 'lucide-react';
+import { Search, Plus, Play, Pencil, Copy, Trash2 } from 'lucide-react';
 
 interface DashboardProps {
   onPresent: (slug: string) => void;
@@ -60,6 +60,18 @@ export const Dashboard: React.FC<DashboardProps> = ({ onPresent, onEdit, onCreat
       deleteUserDeck(slug);
       setRefreshKey((k) => k + 1);
     }
+  };
+
+  // Builtin decks are never edited in place — a copy keeps the original intact
+  // (and keeps the presenter/student views for it in sync, since only the copy's
+  // slug gets published). This is also how a professor customizes a starting point
+  // (e.g. the sample lesson) instead of building a whole new one from a blank slide.
+  const handleDuplicate = (e: React.MouseEvent, slug: string) => {
+    e.stopPropagation();
+    const meta = getDeckBySlug(slug);
+    if (!meta) return;
+    const clone = duplicateDeckFromMeta(meta);
+    onEdit(clone.slug);
   };
 
   return (
@@ -148,6 +160,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ onPresent, onEdit, onCreat
                     }}
                   >
                     <WingIcon accent={accent} />
+                    <button
+                      onClick={(e) => handleDuplicate(e, entry.slug)}
+                      title="Duplicar para editar"
+                      className="absolute top-2 left-2 w-7 h-7 rounded-md bg-bg-surface/90 border border-border-subtle text-text-secondary hover:text-accent-primary flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
                     {entry.isCustom && (
                       <button
                         onClick={(e) => handleDelete(e, entry.slug)}

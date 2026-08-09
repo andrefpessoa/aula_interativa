@@ -1,4 +1,5 @@
-import { SlideData, InteractiveWidgetData, WidgetType } from '../types/presentation';
+import { SlideData } from '../types/presentation';
+import { makeBlankSlide } from './deckEditing';
 
 const STORAGE_KEY = 'classroom_app_user_decks_v1';
 
@@ -45,38 +46,48 @@ export function getUserDeck(slug: string): UserDeckRecord | undefined {
   return readAll()[slug];
 }
 
-function defaultWidget(): InteractiveWidgetData {
-  return {
-    type: 'poll',
-    question: 'Nova pergunta',
-    options: [
-      { id: '1', label: 'Opção 1' },
-      { id: '2', label: 'Opção 2' },
-      { id: '3', label: 'Opção 3' },
-      { id: '4', label: 'Opção 4' },
-    ],
-  };
-}
-
-export function makeBlankSlide(id: number, title = 'Novo slide'): SlideData {
-  return {
-    id,
-    title,
-    category: `${id}. Enquete`,
-    content: { description: 'Slide criado no editor.' },
-    widget: defaultWidget(),
-  };
+function generateSlug(): string {
+  return `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
 export function createUserDeck(title: string): UserDeckRecord {
   const now = Date.now();
-  const slug = `custom-${now}-${Math.random().toString(36).slice(2, 7)}`;
+  const slug = generateSlug();
   const record: UserDeckRecord = {
     slug,
     label: title.trim() || 'Apresentação sem título',
     heading: `AULA INTERATIVA: ${(title.trim() || 'APRESENTAÇÃO SEM TÍTULO').toUpperCase()}`,
     courseLabel: 'Sua Instituição',
     slides: [makeBlankSlide(1, title.trim() || 'Novo slide')],
+    createdAt: now,
+    updatedAt: now,
+  };
+  const all = readAll();
+  all[slug] = record;
+  writeAll(all);
+  return record;
+}
+
+// Clones any deck's content (builtin or custom) into a brand-new, independently
+// editable custom deck. This is how builtin decks (e.g. the sample lesson) become
+// editable: the Editor only ever operates on userDecksStore records, and builtin
+// slugs are never allowed to collide with one (both here and server-side, see
+// server.ts's publish endpoint), so editing always happens on a copy — the original
+// stays intact and the presenter/student views for it never disagree.
+export function duplicateDeckFromMeta(meta: {
+  label: string;
+  heading: string;
+  courseLabel: string;
+  slides: SlideData[];
+}): UserDeckRecord {
+  const now = Date.now();
+  const slug = generateSlug();
+  const record: UserDeckRecord = {
+    slug,
+    label: `${meta.label} (cópia)`,
+    heading: meta.heading,
+    courseLabel: meta.courseLabel,
+    slides: structuredClone(meta.slides),
     createdAt: now,
     updatedAt: now,
   };
@@ -98,89 +109,6 @@ export function deleteUserDeck(slug: string): void {
   const all = readAll();
   delete all[slug];
   writeAll(all);
-}
-
-export function addSlide(slug: string): UserDeckRecord | undefined {
-  const record = getUserDeck(slug);
-  if (!record) return undefined;
-  const nextId = record.slides.length > 0 ? Math.max(...record.slides.map((s) => s.id)) + 1 : 1;
-  const updated: UserDeckRecord = {
-    ...record,
-    slides: [...record.slides, makeBlankSlide(nextId)],
-  };
-  return saveUserDeck(updated);
-}
-
-export function removeSlide(slug: string, slideId: number): UserDeckRecord | undefined {
-  const record = getUserDeck(slug);
-  if (!record || record.slides.length <= 1) return record;
-  const updated: UserDeckRecord = {
-    ...record,
-    slides: record.slides.filter((s) => s.id !== slideId),
-  };
-  return saveUserDeck(updated);
-}
-
-export function updateSlideTitle(slug: string, slideId: number, title: string): UserDeckRecord | undefined {
-  const record = getUserDeck(slug);
-  if (!record) return undefined;
-  const updated: UserDeckRecord = {
-    ...record,
-    slides: record.slides.map((s) => (s.id === slideId ? { ...s, title } : s)),
-  };
-  return saveUserDeck(updated);
-}
-
-const WIDGET_TYPE_LABELS: Record<WidgetType, string> = {
-  poll: 'Enquete',
-  quiz: 'Quiz',
-  wordcloud: 'Nuvem de palavras',
-  scale: 'Escala de concordância',
-  ideawall: 'Mural de ideias',
-};
-
-export { WIDGET_TYPE_LABELS };
-
-export function updateSlideWidgetType(slug: string, slideId: number, type: WidgetType): UserDeckRecord | undefined {
-  const record = getUserDeck(slug);
-  if (!record) return undefined;
-  const updated: UserDeckRecord = {
-    ...record,
-    slides: record.slides.map((s) => {
-      if (s.id !== slideId) return s;
-      const question = s.widget?.question || s.title;
-      let widget: InteractiveWidgetData;
-      switch (type) {
-        case 'poll':
-          widget = { type: 'poll', question, options: [{ id: '1', label: 'Opção 1' }, { id: '2', label: 'Opção 2' }, { id: '3', label: 'Opção 3' }, { id: '4', label: 'Opção 4' }] };
-          break;
-        case 'quiz':
-          widget = { type: 'quiz', question, options: [{ id: '1', label: 'Opção 1', isCorrect: true }, { id: '2', label: 'Opção 2' }, { id: '3', label: 'Opção 3' }], explanation: '' };
-          break;
-        case 'wordcloud':
-          widget = { type: 'wordcloud', question };
-          break;
-        case 'scale':
-          widget = { type: 'scale', question, minLabel: 'Discordo totalmente', maxLabel: 'Concordo totalmente', statements: [question] };
-          break;
-        case 'ideawall':
-          widget = { type: 'ideawall', question, placeholder: 'Escreva sua ideia...' };
-          break;
-      }
-      return { ...s, category: `${s.id}. ${WIDGET_TYPE_LABELS[type]}`, widget };
-    }),
-  };
-  return saveUserDeck(updated);
-}
-
-export function updateSlideRealtimeResults(slug: string, slideId: number, enabled: boolean): UserDeckRecord | undefined {
-  const record = getUserDeck(slug);
-  if (!record) return undefined;
-  const updated: UserDeckRecord = {
-    ...record,
-    slides: record.slides.map((s) => (s.id === slideId ? { ...s, defaultShowResults: enabled } : s)),
-  };
-  return saveUserDeck(updated);
 }
 
 export function relativeDate(timestamp: number): string {
