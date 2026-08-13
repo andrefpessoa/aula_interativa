@@ -25,8 +25,8 @@ export const AppLogo: React.FC<AppLogoProps> = ({ variant = 'full', className = 
       <rect x="34" y="68" width="28" height="28" rx="7" fill={fillPrimary} />
       <rect x="68" y="68" width="28" height="28" rx="7" fill={fillPrimary} />
       {/* Row 4 */}
+      <rect x="0" y="102" width="28" height="28" rx="7" fill={fillPrimary} />
       <rect x="34" y="102" width="28" height="28" rx="7" fill={fillPrimary} />
-      <rect x="68" y="102" width="28" height="28" rx="7" fill={fillPrimary} />
     </svg>
   );
 
