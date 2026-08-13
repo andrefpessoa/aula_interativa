@@ -1,5 +1,6 @@
 import { SlideData } from '../../types/presentation';
 import { sampleLessonSlides } from './sampleLesson';
+import { generosAcademicosSlides, GENEROS_ACADEMICOS_CANVAS_SIZE } from './generosAcademicosEdificacoes';
 import { DEFAULT_DECK_SLUG, getDeckSlugFromUrl as getRawDeckSlugFromUrl } from './meta';
 import { getUserDeck, listUserDecks } from '../../utils/userDecksStore';
 
@@ -9,6 +10,13 @@ export interface DeckMeta {
   heading: string;
   courseLabel: string;
   slides: SlideData[];
+  // Absent/'linear' = classic one-slide-at-a-time deck (SlideRenderer full-screen,
+  // Próximo/Anterior). 'canvas' = every slide is a node on one shared spatial canvas
+  // the presenter flies between (see SpatialCanvas) — slides need `canvasPosition`.
+  layout?: 'linear' | 'canvas';
+  // Canvas layout only: total world size, used to fit the whole canvas in the
+  // overview ('O' key / minimap). Ignored for linear decks.
+  canvasSize?: { width: number; height: number };
 }
 
 export const decks: Record<string, DeckMeta> = {
@@ -18,6 +26,15 @@ export const decks: Record<string, DeckMeta> = {
     heading: 'AULA INTERATIVA: EXEMPLO',
     courseLabel: 'Sua Instituição',
     slides: sampleLessonSlides,
+  },
+  'generos-academicos-edificacoes': {
+    slug: 'generos-academicos-edificacoes',
+    label: 'Gêneros Acadêmicos (Edificações)',
+    heading: 'FUNDAMENTOS DA COMUNICAÇÃO',
+    courseLabel: 'Técnico em Edificações — IFPE Caruaru',
+    slides: generosAcademicosSlides,
+    layout: 'canvas',
+    canvasSize: GENEROS_ACADEMICOS_CANVAS_SIZE,
   },
 };
 

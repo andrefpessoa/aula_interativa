@@ -61,6 +61,9 @@ export interface SlideData {
   // Undefined behaves like true (PresentationLayout already defaults widget slides
   // to the overlay) — only relevant for slides authored in the new Editor.
   defaultShowResults?: boolean;
+  // Canvas-layout decks only (see DeckMeta.layout below): this slide's position and
+  // default zoom on the shared spatial canvas. Ignored entirely by linear decks.
+  canvasPosition?: { x: number; y: number; zoom: number; w?: number; h?: number };
 }
 
 export type Slide = SlideData;

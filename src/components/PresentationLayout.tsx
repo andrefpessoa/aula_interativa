@@ -3,6 +3,7 @@ import { DeckMeta } from '../data/decks';
 import { PresentationState, Slide } from '../types/presentation';
 import { votingEngine } from '../utils/votingEngine';
 import { SlideRenderer } from './SlideRenderer';
+import { SpatialCanvas } from './canvas/SpatialCanvas';
 import { StudentVotingScreen } from './StudentVotingScreen';
 import { QnaDrawer } from './QnaDrawer';
 import { PresenterModal } from './PresenterModal';
@@ -67,6 +68,11 @@ export const PresentationLayout: React.FC<PresentationLayoutProps> = ({
 
   const currentSlide = slides[state.currentSlideIndex] || slides[0];
   const widget = currentSlide?.widget;
+  // Canvas decks (Prezi-style pan/zoom between blocks) skip the linear-deck
+  // "Exposição Teórica vs Enquete ao Vivo" overlay entirely — SlideRenderer already
+  // shows a block's widget inline (see its own widget-vs-content branching), so each
+  // card on the canvas already reads correctly on its own.
+  const isCanvas = deck.layout === 'canvas';
 
   // App.tsx routes real student links (?view=student) to a separate, lightweight
   // component before this one ever mounts — so reaching viewMode 'student' here only
@@ -311,7 +317,18 @@ export const PresentationLayout: React.FC<PresentationLayoutProps> = ({
 
       {/* 2. Main Stage Workspace */}
       <main className="relative z-10 flex-1 flex overflow-hidden">
-        {viewMode === 'presenter' && (
+        {viewMode === 'presenter' && isCanvas && (
+          <SpatialCanvas
+            slides={slides}
+            currentSlideIndex={state.currentSlideIndex}
+            canvasSize={deck.canvasSize || { width: 16000, height: 900 }}
+            state={state}
+            courseLabel={deck.courseLabel}
+            onJumpToSlide={(index) => votingEngine.setSlideIndex(index)}
+          />
+        )}
+
+        {viewMode === 'presenter' && !isCanvas && (
           <div className="w-full h-full relative flex flex-col items-center justify-center">
             {/* Slide Explicativo vs Mentimeter Live Results Toggle (If Widget Present) */}
             {widget && (
@@ -393,7 +410,18 @@ export const PresentationLayout: React.FC<PresentationLayoutProps> = ({
           <div className="w-full h-full grid grid-cols-1 lg:grid-cols-2 gap-2 p-2 overflow-hidden">
             {/* Left: Presenter Screen */}
             <div className="w-full h-full rounded-2xl overflow-hidden shadow-sm relative border border-border-subtle">
-              <SlideRenderer slide={currentSlide} state={state} courseLabel={deck.courseLabel} />
+              {isCanvas ? (
+                <SpatialCanvas
+                  slides={slides}
+                  currentSlideIndex={state.currentSlideIndex}
+                  canvasSize={deck.canvasSize || { width: 16000, height: 900 }}
+                  state={state}
+                  courseLabel={deck.courseLabel}
+                  onJumpToSlide={(index) => votingEngine.setSlideIndex(index)}
+                />
+              ) : (
+                <SlideRenderer slide={currentSlide} state={state} courseLabel={deck.courseLabel} />
+              )}
             </div>
             {/* Right: Interactive Student Voting Screen */}
             <div className="w-full h-full rounded-2xl overflow-y-auto bg-bg-base border border-border-subtle flex items-center justify-center p-2">
