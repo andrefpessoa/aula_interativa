@@ -53,6 +53,24 @@ export const AppShell: React.FC = () => {
     document.title = `Aula Interativa — ${tab === 'dashboard' ? 'Dashboard' : deck.label}`;
   }, [tab, deck.label]);
 
+  // Switching presentations here only ever changed React state, never the URL — so
+  // any link built from window.location.href while presenting a NON-default deck
+  // (the "Resumo" tab's window.open, and the QR code students scan on the cover
+  // slide) silently pointed at DEFAULT_DECK_SLUG instead of whichever deck was
+  // actually open. Keeping `?deck=` in sync (replaceState — this is view state, not
+  // a navigable history entry, consistent with how tab switches already behave)
+  // makes every link generated from the current URL resolve to the right deck.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (tab === 'dashboard') {
+      url.searchParams.delete('deck');
+    } else {
+      url.searchParams.set('deck', activeSlug);
+    }
+    window.history.replaceState({}, '', url.toString());
+  }, [tab, activeSlug]);
+
   if (tab === 'present') {
     return (
       <PresentationLayout
